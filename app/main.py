@@ -244,7 +244,20 @@ def chrome_devtools_probe() -> Response:  # FIX: Prevent Chrome DevTools probe 4
 @app.get("/health")
 def health() -> dict[str, Any]:
     """Expose service and model-readiness state."""
-    return {"status": "ok", "model_loaded": MODEL is not None and CONFIG is not None}
+    active_threshold = float(
+        CONFIG.get("optimal_threshold", CONFIG.get("threshold", THRESHOLD))
+        if CONFIG
+        else THRESHOLD
+    )
+    return {  # FIX: Expanded /health diagnostics with SHAP, reference CSVs, threshold, and version
+        "status": "ok",
+        "model_loaded": MODEL is not None and CONFIG is not None,
+        "shap_cached": SHAP_EXPLAINER is not None,
+        "customers_loaded": CUSTOMERS_DF is not None and len(CUSTOMERS_DF) > 0,
+        "products_loaded": PRODUCTS_DF is not None and len(PRODUCTS_DF) > 0,
+        "threshold": active_threshold,
+        "model_version": CONFIG.get("model_version", "unknown") if CONFIG else "unknown",
+    }
 
 
 @app.post("/predict", response_model=None)
@@ -271,5 +284,12 @@ def predict(order: OrderRequest) -> dict[str, Any] | JSONResponse:
             "recommendation": recommendation, "reasons": explain_prediction(features),
             "threshold_used": active_threshold, "model_version": CONFIG.get("model_version", "lgbm_v1"),  # FIX: Return active_threshold from CONFIG
         }
-    except Exception as exc:
-        return JSONResponse(status_code=422, content={"error": "Prediction failed", "message": str(exc), "return_score": None})
+    except Exception:
+        return JSONResponse(
+            status_code=422,
+            content={  # FIX: Sanitized error response to avoid leaking filesystem paths
+                "error": "Prediction failed",
+                "message": "Prediction failed due to invalid or missing input. Check all required fields and try again.",
+                "return_score": None,
+            },
+        )

@@ -46,7 +46,7 @@
 **A:** **[ADD HONEST HOURS HERE]**
 
 ## Q12: GitHub repo link
-**A:** **[ADD YOUR GITHUB REPO LINK HERE]**
+**A:** https://github.com/rishabh6900/kestrel-returns
 
 ## Q13: Cost per prediction, monthly cost at 700 orders
 **A:** ₹0 per prediction. Local LightGBM model, no API calls. Monthly cost = server compute only (₹0 if running on existing infrastructure).

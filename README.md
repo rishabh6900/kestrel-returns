@@ -8,11 +8,14 @@ This project trains a local LightGBM model to score the likelihood that an order
 
 ```bash
 # 1. Clone the repo
-git clone [your-repo-url]
+git clone https://github.com/rishabh6900/kestrel-returns.git
 cd kestrel-returns
 
 # 2. Create virtual environment
+# Windows:
 python -m venv .venv
+# macOS/Linux:
+python3 -m venv .venv
 
 # Windows Command Prompt:
 .venv\Scripts\activate.bat
@@ -82,3 +85,21 @@ One prediction: ₹0 (local model, no API calls)
 ## Safety and Data Notes
 
 The model deliberately excludes `pickup_scheduled_at` and `last_service_event_type`: these can be created after a return has already begun and would leak the answer into a pre-dispatch prediction. The source data is customer operational data; do not publish it.
+
+## Troubleshooting
+
+**Windows curl JSON quoting:**  
+Use double quotes escaped with backslashes in Windows Command Prompt:
+```bat
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "{\"order_id\":\"ORD-001\",\"product_id\":\"KH-AF-01\",\"order_value\":3200,\"payment_method\":\"cod\",\"pin_code\":\"411001\",\"order_date\":\"2026-10-15\"}"
+```
+Or in PowerShell:
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/predict -ContentType "application/json" -Body '{"order_id":"ORD-001","product_id":"KH-AF-01","order_value":3200,"payment_method":"cod","pin_code":"411001","order_date":"2026-10-15"}'
+```
+
+**`503 Model not loaded` on `/predict`:**  
+Run `python train_model.py` first so `app/model.pkl` and `app/feature_config.pkl` are created, then restart `uvicorn`.
+
+**`FileNotFoundError` for CSV files:**  
+Ensure `train.csv`, `test_unlabelled.csv`, `customers.csv`, `products.csv`, and `sample_submission.csv` are placed inside `data/` (or `../Docs/`).
